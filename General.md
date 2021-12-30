@@ -1,4 +1,4 @@
-```
+```json
 "General": {
 	"FFmpegExecutable": "ffmpeg",
 	"FFprobeExecutable": "ffprobe",
