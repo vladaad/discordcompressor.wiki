@@ -1,4 +1,4 @@
-```
+```json
 "Decoding": {
 	"HardwareAccel": "auto",
 	"TonemapHWAccel": true
