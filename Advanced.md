@@ -82,6 +82,7 @@
 		}
 	]
 }
+```
 ### MixAudioTracks
 If you've got multiple audio tracks and want to combine them (for example, microphone and desktop audio), you can combine them with this setting or with the `-mixaudio` flag.
 ### NormalizeAudio
