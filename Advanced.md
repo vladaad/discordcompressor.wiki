@@ -1,3 +1,4 @@
+# THIS SECTION ONLY APPLIES TO PRE-1.0 DISCORDCOMPRESSOR
 ```json
 "Advanced": {
 	"MixAudioTracks": false,
