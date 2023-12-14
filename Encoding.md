@@ -1,108 +1,101 @@
 ```json
-"Encoding": {
-	"HalveDownFPS": false,
-	"SizeTargetMB": 8,
-	"BitrateTargetMult": 1,
-	"BitrateLimitMax": 10000,
-	"BitrateLimitMin": 500,
-	"BitrateTargets": [
-		{
-			"Limits": [
-				{
-					"Focus": "framerate",
-					"VResMax": 1080,
-					"FPSMax": 60
-				},
-				{
-					"Focus": "resolution",
-					"VResMax": 1080,
-					"FPSMax": 30
-				}
-			],
-			"BitrateMin": 6500,
-			"Encoder": "x264",
-			"AudioEncoder": "aac",
-			"Preset": "fast"
-		},
-	"Encoders": [
-		{
-			"Name": "x264",
-			"Encoder": "libx264",
-			"CodecName": "h264",
-			"Pixfmt": "yuv420p",
-			"Options": "-aq-mode 2",
-			"Keyint": 10,
-			"PresetCmd": "-preset",
-			"TwoPass": true,
-			"PassCmd": "-pass",
-			"Container": "mp4"
-		}
-	],
-	"AudioEncoders": [
-		{
-			"Name": "aac",
-			"Type": "qaac",
-			"Encoder": "",
-			"CodecName": "aac",
-			"Options": "-V 64",
-			"UsesBitrate": false,
-			"MaxBitrate": 144,
-			"MinBitrate": 96,
-			"BitratePerc": 10
-		}
-	]
+	"Encoding": {
+		"MaxBitrate": 15000,
+		"FastMode": false,
+		"AutoRes": true,
+		"AutoResCap": 1080,
+		"HalveFPS": true,
+		"VariableFPS": false,
+		"Scaler": "bicubic",
+		"Passthrough": true,
+		"ForceGetABR": true,
+		"Encoders": [
+			{
+				"Name": "fast",
+				"Passes": 2,
+				"Keyint": 10,
+				"Pixfmt": "yuv420p",
+				"Args": "-c:v libx264 -preset medium -aq-mode 3"
+			},
+			{
+				"Name": "ultra",
+				"Passes": 2,
+				"Keyint": 15,
+				"Pixfmt": "yuv420p10le",
+				"Args": "-c:v libaom-av1 -cpu-used 6 -lag-in-frames 25 -aom-params enable-keyframe-filtering=1:arnr-strength=1:sb-size=dynamic:enable-chroma-deltaq=1:enable-qm=1:quant-b-adapt=1"
+			}
+		],
+		"AEncoders": [
+			{
+				"Name": "aac",
+				"Type": "qaac",
+				"BMult": 1.2,
+				"BMax": 144,
+				"BMin": 72,
+				"TVBR": false,
+				"Args": ""
+			},
+			{
+				"Name": "opus",
+				"Type": "ffmpeg",
+				"BMult": 1,
+				"BMax": 128,
+				"BMin": 32,
+				"TVBR": false,
+				"Args": "-c:a libopus"
+			}
+		],
+		"Limits": [
+			{
+				"Encoder": "normal",
+				"AEncoder": "aac",
+				"Container": "mp4",
+				"MinBitrate": 5000,
+				"MaxVRes": 1080,
+				"MaxFPS": 60
+			},
+			{
+				"Encoder": "ultra",
+				"AEncoder": "opus",
+				"Container": "webm",
+				"MinBitrate": 0,
+				"MaxVRes": 540,
+				"MaxFPS": 30
+			}
+		]
+	}
+}
+
 ```
-### HalveDownFPS
-Will halve the FPS instead of capping it. For example, will cap 72fps to 36fps instead of 60fps.
-### SizeTargetMB
-Sets the size target in megabytes
-### BitrateTargetMult
-Applies to bitrate targets specified below, will multiply `BitrateMin` by said number.
-### BitrateLimitMax, BitrateLimitMin
-Will set the maximum bitrate and minimum bitrate to use.
-## BitrateTargets
-An array of bitrate targets.
+### MaxBitrate
+Maximum possible bitrate. Will make filesize go down below the target size. Consider that most people can't play a 1gb large, 10 second video on a residential network connection before changing it or removing it.
+### FastMode
+Will encode audio in parallel to the 1st pass and disable automatic resolution selection. This also hurts accuracy of bitrate calculation.\
+AUTOMATICALLY FORCED FOR 1-PASS ENCODES
+### AutoRes
+Automatically chooses resolution based on video content and encoder. This will improve quality more than choosing a slower preset, and as such is recommended to leave on unless you have a potato.
+### AutoResCap
+Maximum resolution that AutoRes will choose.
+### HalveFPS
+Will halve the FPS instead of capping it. For example, it will cap 72fps to 36fps instead of 60fps, or 48 to 24fps instead of 30.
+### VariableFPS
+Deduplicates frames, making the encoding process faster, especially with anime, but can reduce quality and introduce unexpected issues.
+### Scaler
+Downscaler used. `cuda` uses the `scale_cuda` ffmpeg filter for fast, on-GPU scaling and pixel format conversions
+### Passthrough
+Attempts audio and video passthrough, if possible.
+### ForceGetABR
+Extracts audio from input video if bitrate metadata is not available. Does not increase efficiency by itself, but enables passthrough where it would have been impossible.
+### Encoders 
+This is a list of usable video encoders, identified by name. Specify as many as you like.
+* `Keyint` - keyframe interval in seconds
+* `Pixfmt` - pixel format to use
+* `Args` - ffmpeg arguments for the encoder
+### AEncoders
+This is a list of usable audio encoders, identified by name. Specify as many as you like.
+* `Type` - whether to use FFmpeg or an external program. Values: `ffmpeg`, `qaac`, `fdkaac`, `fhgaac`
+* `BMult` - audio bitrate multiplier. By default, the bitrates chosen cap out around 160kbit. This is to boost bitrate for music content or depending on the encoders capabilities, or limit it.
+* `TVBR` - don't specify a bitrate, instead, the encoder behaves like it would without a bitrate argument. Meant for VBR in certain encoders (QAAC, FDKAAC), which can boost efficiency at the penalty of no automatic bitrate selection.
 ### Limits
-These are resolution and FPS limits, you can specify as many as you like. The limit is chosen either by `-focus` or selected according to FPS - a 24fps video will use the limit that's equal to or higher than 24fps.
-#### Focus
-This is an arbitrary string by which the limit will be chosen using `-focus`. Optional
-#### VResMax
-Sets the maximum vertical resolution. The maximum horizontal resolution is set accordingly - for example, 1920 pixels for a maximum vertical resolution of 1080.
-#### FPSMax
-Sets the maximum allowed FPS.
-### BitrateMin
-Minimum bitrate for the bitrate target. For example, 6500kbit to the next highest limit, in this case it's the top limit so it'll always be used above 6500kbit.
-### Encoder/AudioEncoder
-Selects the encoder defined in `Encoders`/`AudioEncoders` by name.
-### Preset
-Selects the preset for the chosen encoder.
-## Encoders
-### Name
-String to identify the encoder, can be anything.
-### Encoder
-The actual encoder as used in ffmpeg
-### CodecName
-The codec that the encoder encodes. **Needed for automatic video passthrough**
-### Pixfmt
-The pixel format that you want the encoder to encode in.
-### Options
-Encoding options for the encoder
-### Keyint
-Keyframe interval in seconds
-### PresetCmd
-The argument used for the preset
-### TwoPass
-Encode in 2 passes or not. (Always do this unless you're using hardware encoders)
-### PassCmd
-Argument used for 2-pass
-### Container
-What container to store the video in
-## AudioEncoders
-### Type
-`qaac`, `fdkaac` or `ffmpeg`. Use qaac or fdkaac if you can, as they're much higher quality then FFmpeg's AAC encoder.
-### Encoder
-Encoder selection if using ffmpeg to encode audio
-### UsesBitrate
-Disable if you use encoders with TVBR/q modes. the target bitrate for video will still be accurate despite this
-### MaxBitrate, MinBitrate, BitratePerc
-Sets the maximum and minimum bitrate. BitratePerc is the % of the total bitrate to use for audio. `MaxBitrate` also sets the maximum allowed bitrate for audio passthrough, so still set this if you're using TVBR/q
+These are sets of parameters for each bitrate, specifying maximum resolution and framerate and choosing encoders + framerate.\
+The lowest possible limit is chosen according to their MinBitrate.
